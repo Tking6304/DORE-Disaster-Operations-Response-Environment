@@ -1,0 +1,36 @@
+Agent script
+
+{
+  "alert_source": "Azure Monitor - Data Center Fire Suppression System",
+  "timestamp": "2026-02-07T02:13:47Z",
+  "location": "Primary Data Center - Hall A, Rack Row 12",
+  "alert_type": "CRITICAL - Fire Detected",
+  "details": {
+    "fire_suppression_status": "Activated - FM-200 gas deployed",
+    "evacuation_status": "Complete - All 23 staff evacuated safely, no injuries",
+    "current_status": "Fire contained, awaiting fire department clearance",
+    "affected_infrastructure": [
+      "Production database cluster (db-prod-01 through db-prod-04)",
+      "Customer portal API servers (api-portal-01, api-portal-02)",
+      "Payment processing service (payment-svc-main)"
+    ],
+    "environmental": {
+      "temperature": "Elevated to 85°F (normal: 68°F)",
+      "smoke_detected": true,
+      "power_status": "Emergency power active on affected row"
+    }
+  },
+  "initial_impact_assessment": {
+    "services_affected": 3,
+    "estimated_users_impacted": 52000,
+    "revenue_at_risk": "$180,000/hour",
+    "sla_status": "Payment API SLA breach imminent (15 min remaining)"
+  },
+  "responders_available": [
+    "Alice Chen (On-call IC, available)",
+    "Bob Martinez (Ops Lead, 10 min ETA)",
+    "Carol Johnson (Safety Officer, on-site)",
+    "David Kim (Database SRE, available)",
+    "Eva Rodriguez (Network Eng, available)"
+  ]
+}
