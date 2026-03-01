@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>D.O.R.E. — Disaster Operations Response Environment</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@300;400;500;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-primary: #040d14;
+    --bg-secondary: #071520;
+    --bg-panel: #061018;
+    --border-dim: #0d3048;
+    --border-active: #0af;
+    --border-critical: #ff3c3c;
+    --accent-blue: #00aaff;
+    --accent-red: #ff3c3c;
+    --accent-orange: #ff7a00;
+    --accent-green: #00ff9d;
+    --accent-yellow: #ffd700;
+    --text-primary: #c8e8ff;
+    --text-dim: #3a6a8a;
+    --text-bright: #ffffff;
+    --agent1: #00aaff;
+    --agent2: #00ff9d;
+    --agent3: #ff7a00;
+    --agent4: #b44fff;
+    --grid-line: rgba(0,170,255,0.04);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: 'Rajdhani', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    background-image:
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+    pointer-events: none;
+    z-index: 1000;
+  }
+
+  /* HEADER */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 32px;
+    border-bottom: 1px solid var(--border-dim);
+    background: rgba(4,13,20,0.95);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(10px);
+  }
+
+  .logo-block { display: flex; align-items: center; gap: 16px; }
+
+  .logo-icon {
+    width: 44px; height: 44px;
+    border: 2px solid var(--accent-blue);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Orbitron', monospace;
+    font-size: 11px; font-weight: 900; color: var(--accent-blue);
+    clip-path: polygon(10% 0%,90% 0%,100% 10%,100% 90%,90% 100%,10% 100%,0% 90%,0% 10%);
+    background: rgba(0,170,255,0.08);
+    animation: logoPulse 3s ease-in-out infinite;
+    line-height: 1.2; text-align: center;
+  }
+
+  @keyframes logoPulse {
+    0%,100% { box-shadow: 0 0 10px rgba(0,170,255,0.3); }
+    50% { box-shadow: 0 0 25px rgba(0,170,255,0.7),0 0 50px rgba(0,170,255,0.2); }
+  }
+
+  .logo-text h1 {
+    font-family: 'Orbitron', monospace;
+    font-size: 20px; font-weight: 900;
+    letter-spacing: 4px; color: var(--text-bright);
+  }
+  .logo-text p { font-size: 11px; letter-spacing: 3px; color: var(--text-dim); text-transform: uppercase; }
+
+  .header-right { display: flex; align-items: center; gap: 24px; }
+
+  .system-clock {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px; color: var(--accent-blue); letter-spacing: 2px;
+  }
+
+  .status-indicator { display: flex; align-items: center; gap: 8px; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--text-dim); }
+
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-green); animation: blink 2s infinite; }
+  .status-dot.alert { background: var(--accent-red); animation: fastBlink 0.5s infinite; }
+  .status-dot.complete { background: var(--accent-green); animation: none; box-shadow: 0 0 10px var(--accent-green); }
+
+  @keyframes blink { 0%,100%{opacity:1}50%{opacity:0.3} }
+  @keyframes fastBlink { 0%,100%{opacity:1;box-shadow:0 0 8px var(--accent-red)}50%{opacity:0.4} }
+
+  /* INCIDENT BANNER */
+  .incident-banner {
+    display: none; align-items: center; gap: 16px;
+    padding: 14px 32px;
+    background: linear-gradient(90deg,rgba(255,60,60,0.15),rgba(255,60,60,0.05));
+    border-bottom: 1px solid rgba(255,60,60,0.4);
+    animation: bannerSlide 0.3s ease-out;
+  }
+  .incident-banner.visible { display: flex; }
+  @keyframes bannerSlide { from{transform:translateY(-100%);opacity:0}to{transform:translateY(0);opacity:1} }
+
+  .incident-badge {
+    background: var(--accent-red); color: white;
+    font-family: 'Orbitron', monospace; font-size: 11px; font-weight: 700;
+    padding: 4px 12px; letter-spacing: 2px;
+    animation: badgePulse 1s infinite;
+  }
+  @keyframes badgePulse { 0%,100%{opacity:1}50%{opacity:0.7} }
+  .incident-text { font-family: 'Share Tech Mono', monospace; font-size: 13px; color: #ff8888; letter-spacing: 1px; }
+  .incident-time { margin-left: auto; font-family: 'Share Tech Mono', monospace; font-size: 12px; color: var(--text-dim); }
+
+  /* MAIN LAYOUT */
+  .main-container {
+    padding: 24px 32px;
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 24px;
+    max-width: 1600px;
+    margin: 0 auto;
+  }
+
+  /* TRIGGER SECTION */
+  .trigger-section {
+    grid-column: 1 / -1;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 28px;
+    border: 1px solid var(--border-dim);
+    background: var(--bg-panel);
+    position: relative; overflow: hidden;
+  }
+  .trigger-section::before {
+    content: ''; position: absolute; top: 0; left: 0;
+    width: 4px; height: 100%; background: var(--accent-blue);
+  }
+  .trigger-info h2 { font-family: 'Rajdhani', sans-serif; font-size: 16px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; color: var(--text-bright); }
+  .trigger-info p { font-size: 13px; color: var(--text-dim); margin-top: 4px; letter-spacing: 1px; font-family: 'Share Tech Mono', monospace; }
+
+  .trigger-btn {
+    font-family: 'Orbitron', monospace; font-size: 13px; font-weight: 700;
+    letter-spacing: 3px; padding: 14px 40px;
+    background: transparent; color: var(--accent-red);
+    border: 2px solid var(--accent-red);
+    cursor: pointer; text-transform: uppercase;
+    transition: all 0.2s;
+    clip-path: polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);
+  }
+  .trigger-btn:hover:not(:disabled) { background: rgba(255,60,60,0.15); box-shadow: 0 0 30px rgba(255,60,60,0.4); transform: scale(1.02); }
+  .trigger-btn:disabled { color: var(--text-dim); border-color: var(--border-dim); cursor: not-allowed; }
+  .trigger-btn.running { color: var(--accent-yellow); border-color: var(--accent-yellow); animation: runningPulse 1s infinite; }
+  .trigger-btn.complete { color: var(--accent-green) !important; border-color: var(--accent-green) !important; animation: none !important; }
+  @keyframes runningPulse { 0%,100%{box-shadow:0 0 15px rgba(255,215,0,0.3)}50%{box-shadow:0 0 30px rgba(255,215,0,0.6)} }
+
+  /* FLOW TIMELINE */
+  .flow-timeline {
+    grid-column: 1 / -1;
+    display: flex; align-items: center; gap: 0; padding: 0 4px;
+  }
+
+  .flow-step { flex: 1; display: flex; flex-direction: column; align-items: center; position: relative; }
+  .flow-step:not(:last-child)::after {
+    content: '▶'; position: absolute; right: -10px; top: 20px;
+    color: var(--border-dim); font-size: 14px; z-index: 1; transition: color 0.5s;
+  }
+  .flow-step.completed:not(:last-child)::after { color: var(--accent-green); }
+
+  .flow-node {
+    width: 100%; padding: 12px 16px;
+    border: 1px solid var(--border-dim);
+    background: var(--bg-panel);
+    display: flex; align-items: center; gap: 12px;
+    transition: all 0.4s; position: relative; overflow: hidden;
+  }
+  .flow-node::before {
+    content: ''; position: absolute; bottom: 0; left: 0;
+    width: 0%; height: 2px; transition: width 0.8s ease;
+  }
+  .flow-step.active .flow-node::before,
+  .flow-step.completed .flow-node::before { width: 100%; }
+  .flow-step[data-agent="1"] .flow-node::before { background: var(--agent1); }
+  .flow-step[data-agent="2"] .flow-node::before { background: var(--agent2); }
+  .flow-step[data-agent="3"] .flow-node::before { background: var(--agent3); }
+  .flow-step[data-agent="4"] .flow-node::before { background: var(--agent4); }
+
+  .flow-step[data-agent="1"].active .flow-node { border-color: var(--agent1); box-shadow: 0 0 20px rgba(0,170,255,0.2); }
+  .flow-step[data-agent="2"].active .flow-node { border-color: var(--agent2); box-shadow: 0 0 20px rgba(0,255,157,0.2); }
+  .flow-step[data-agent="3"].active .flow-node { border-color: var(--agent3); box-shadow: 0 0 20px rgba(255,122,0,0.2); }
+  .flow-step[data-agent="4"].active .flow-node { border-color: var(--agent4); box-shadow: 0 0 20px rgba(180,79,255,0.2); }
+  .flow-step.completed .flow-node { border-color: rgba(0,255,157,0.3); }
+
+  .agent-icon {
+    width: 36px; height: 36px; border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Orbitron', monospace; font-size: 12px; font-weight: 700; flex-shrink: 0;
+  }
+  .flow-step[data-agent="1"] .agent-icon { background: rgba(0,170,255,0.15); color: var(--agent1); border: 1px solid rgba(0,170,255,0.3); }
+  .flow-step[data-agent="2"] .agent-icon { background: rgba(0,255,157,0.15); color: var(--agent2); border: 1px solid rgba(0,255,157,0.3); }
+  .flow-step[data-agent="3"] .agent-icon { background: rgba(255,122,0,0.15); color: var(--agent3); border: 1px solid rgba(255,122,0,0.3); }
+  .flow-step[data-agent="4"] .agent-icon { background: rgba(180,79,255,0.15); color: var(--agent4); border: 1px solid rgba(180,79,255,0.3); }
+  .flow-step.active .agent-icon { animation: iconPulse 0.8s ease-in-out infinite alternate; }
+  @keyframes iconPulse { from{transform:scale(1)}to{transform:scale(1.1)} }
+
+  .flow-label { flex: 1; }
+  .flow-label span { display: block; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--text-dim); }
+  .flow-label strong { display: block; font-size: 14px; font-weight: 600; color: var(--text-primary); margin-top: 2px; }
+
+  .flow-status { font-family: 'Share Tech Mono', monospace; font-size: 10px; padding: 3px 8px; border-radius: 2px; text-transform: uppercase; letter-spacing: 1px; }
+  .status-waiting { color: var(--text-dim); border: 1px solid var(--border-dim); }
+  .status-processing { color: var(--accent-yellow); border: 1px solid var(--accent-yellow); animation: blink 0.8s infinite; }
+  .status-done { color: var(--accent-green); border: 1px solid var(--accent-green); }
+
+  /* AGENT PANELS */
+  .agents-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .agent-panel {
+    border: 1px solid var(--border-dim);
+    background: var(--bg-panel);
+    display: flex; flex-direction: column;
+    min-height: 340px;
+    transition: border-color 0.4s, box-shadow 0.4s;
+    position: relative; overflow: hidden;
+  }
+  .agent-panel::before {
+    content: ''; position: absolute; top: 0; left: 0;
+    width: 3px; height: 100%;
+  }
+  .agent-panel[data-agent="1"]::before { background: var(--agent1); }
+  .agent-panel[data-agent="2"]::before { background: var(--agent2); }
+  .agent-panel[data-agent="3"]::before { background: var(--agent3); }
+  .agent-panel[data-agent="4"]::before { background: var(--agent4); }
+
+  .agent-panel[data-agent="1"].active { border-color: var(--agent1); box-shadow: 0 0 30px rgba(0,170,255,0.15),inset 0 0 30px rgba(0,170,255,0.03); }
+  .agent-panel[data-agent="2"].active { border-color: var(--agent2); box-shadow: 0 0 30px rgba(0,255,157,0.15),inset 0 0 30px rgba(0,255,157,0.03); }
+  .agent-panel[data-agent="3"].active { border-color: var(--agent3); box-shadow: 0 0 30px rgba(255,122,0,0.15),inset 0 0 30px rgba(255,122,0,0.03); }
+  .agent-panel[data-agent="4"].active { border-color: var(--agent4); box-shadow: 0 0 30px rgba(180,79,255,0.15),inset 0 0 30px rgba(180,79,255,0.03); }
+  .agent-panel[data-agent="1"].done { border-color: rgba(0,170,255,0.4); }
+  .agent-panel[data-agent="2"].done { border-color: rgba(0,255,157,0.4); }
+  .agent-panel[data-agent="3"].done { border-color: rgba(255,122,0,0.4); }
+  .agent-panel[data-agent="4"].done { border-color: rgba(180,79,255,0.4); }
+
+  .panel-header {
+    padding: 14px 16px 14px 20px;
+    border-bottom: 1px solid var(--border-dim);
+    display: flex; align-items: center; gap: 12px;
+  }
+
+  .panel-agent-num {
+    font-family: 'Orbitron', monospace; font-size: 11px; font-weight: 700;
+    padding: 4px 10px; letter-spacing: 1px;
+  }
+  .agent-panel[data-agent="1"] .panel-agent-num { background: rgba(0,170,255,0.15); color: var(--agent1); }
+  .agent-panel[data-agent="2"] .panel-agent-num { background: rgba(0,255,157,0.15); color: var(--agent2); }
+  .agent-panel[data-agent="3"] .panel-agent-num { background: rgba(255,122,0,0.15); color: var(--agent3); }
+  .agent-panel[data-agent="4"] .panel-agent-num { background: rgba(180,79,255,0.15); color: var(--agent4); }
+
+  .panel-title { flex: 1; }
+  .panel-title h3 { font-size: 15px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: var(--text-bright); }
+  .panel-title p { font-size: 11px; color: var(--text-dim); letter-spacing: 1px; font-family: 'Share Tech Mono', monospace; }
+
+  .panel-indicator { width: 10px; height: 10px; border-radius: 50%; background: var(--border-dim); transition: all 0.4s; }
+  .agent-panel.active .panel-indicator { animation: fastBlink 0.6s infinite; }
+  .agent-panel[data-agent="1"].active .panel-indicator { background: var(--agent1); box-shadow: 0 0 10px var(--agent1); }
+  .agent-panel[data-agent="2"].active .panel-indicator { background: var(--agent2); box-shadow: 0 0 10px var(--agent2); }
+  .agent-panel[data-agent="3"].active .panel-indicator { background: var(--agent3); box-shadow: 0 0 10px var(--agent3); }
+  .agent-panel[data-agent="4"].active .panel-indicator { background: var(--agent4); box-shadow: 0 0 10px var(--agent4); }
+  .agent-panel.done .panel-indicator { background: var(--accent-green); box-shadow: 0 0 8px var(--accent-green); animation: none; }
+
+  .panel-body {
+    flex: 1; padding: 16px 16px 16px 20px;
+    overflow-y: auto;
+    font-family: 'Share Tech Mono', monospace; font-size: 12px; line-height: 1.7;
+  }
+  .panel-body::-webkit-scrollbar { width: 4px; }
+  .panel-body::-webkit-scrollbar-thumb { background: var(--border-dim); }
+
+  .panel-placeholder {
+    height: 100%; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 12px; color: var(--text-dim);
+  }
+  .placeholder-icon { font-size: 28px; opacity: 0.3; }
+  .placeholder-text { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; }
+
+  /* THINKING ANIMATION */
+  .thinking-wrap {
+    height: 100%; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 20px;
+  }
+
+  .thinking-label {
+    font-family: 'Orbitron', monospace; font-size: 11px;
+    letter-spacing: 3px; text-transform: uppercase;
+  }
+  .agent-panel[data-agent="1"] .thinking-label { color: var(--agent1); }
+  .agent-panel[data-agent="2"] .thinking-label { color: var(--agent2); }
+  .agent-panel[data-agent="3"] .thinking-label { color: var(--agent3); }
+  .agent-panel[data-agent="4"] .thinking-label { color: var(--agent4); }
+
+  .thinking-dots { display: flex; gap: 8px; align-items: center; }
+  .thinking-dots span {
+    width: 10px; height: 10px; border-radius: 50%;
+    animation: thinkDot 1.2s ease-in-out infinite;
+  }
+  .agent-panel[data-agent="1"] .thinking-dots span { background: var(--agent1); }
+  .agent-panel[data-agent="2"] .thinking-dots span { background: var(--agent2); }
+  .agent-panel[data-agent="3"] .thinking-dots span { background: var(--agent3); }
+  .agent-panel[data-agent="4"] .thinking-dots span { background: var(--agent4); }
+  .thinking-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .thinking-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes thinkDot { 0%,60%,100%{transform:translateY(0);opacity:0.3}30%{transform:translateY(-14px);opacity:1} }
+
+  .thinking-status {
+    font-family: 'Share Tech Mono', monospace; font-size: 11px;
+    color: var(--text-dim); letter-spacing: 2px; text-align: center;
+  }
+
+  /* TYPEWRITER BAR */
+  .typewriter-bar {
+    width: 60%; height: 2px; border-radius: 1px;
+    background: var(--border-dim); overflow: hidden;
+  }
+  .typewriter-fill {
+    height: 100%; width: 0%;
+    animation: typewriterAnim 2s ease-in-out infinite;
+  }
+  .agent-panel[data-agent="1"] .typewriter-fill { background: var(--agent1); }
+  .agent-panel[data-agent="2"] .typewriter-fill { background: var(--agent2); }
+  .agent-panel[data-agent="3"] .typewriter-fill { background: var(--agent3); }
+  .agent-panel[data-agent="4"] .typewriter-fill { background: var(--agent4); }
+  @keyframes typewriterAnim { 0%{width:0%}50%{width:100%}100%{width:0%} }
+
+  /* OUTPUT CONTENT */
+  .output-content { color: var(--text-primary); animation: contentFadeIn 0.6s ease-out; }
+  @keyframes contentFadeIn { from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)} }
+
+  .output-content strong, .output-content b {
+    color: var(--text-bright); font-family: 'Rajdhani', sans-serif;
+    font-size: 13px; font-weight: 600; letter-spacing: 1px;
+  }
+  .output-content .key-value { display: flex; gap: 8px; margin: 3px 0; }
+  .output-content .key { color: var(--text-dim); min-width: 80px; }
+  .output-content .val { color: var(--text-primary); }
+  .output-content .val.critical { color: var(--accent-red); font-weight: bold; }
+  .output-content .val.good { color: var(--accent-green); }
+  .output-content hr { border: none; border-top: 1px solid var(--border-dim); margin: 10px 0; }
+  .output-content h4 {
+    font-family: 'Rajdhani', sans-serif; font-size: 13px; font-weight: 600;
+    letter-spacing: 2px; text-transform: uppercase; margin: 10px 0 6px;
+    padding-bottom: 4px; border-bottom: 1px solid var(--border-dim);
+  }
+  .agent-panel[data-agent="1"] .output-content h4 { color: var(--agent1); border-color: rgba(0,170,255,0.2); }
+  .agent-panel[data-agent="2"] .output-content h4 { color: var(--agent2); border-color: rgba(0,255,157,0.2); }
+  .agent-panel[data-agent="3"] .output-content h4 { color: var(--agent3); border-color: rgba(255,122,0,0.2); }
+  .agent-panel[data-agent="4"] .output-content h4 { color: var(--agent4); border-color: rgba(180,79,255,0.2); }
+  .output-content ul { list-style: none; padding: 0; }
+  .output-content li { padding: 2px 0 2px 12px; position: relative; }
+  .output-content li::before { content: '›'; position: absolute; left: 0; color: var(--text-dim); }
+  .tag { display: inline-block; padding: 2px 8px; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; border-radius: 2px; margin: 2px; }
+  .tag-red { background: rgba(255,60,60,0.2); color: var(--accent-red); border: 1px solid rgba(255,60,60,0.3); }
+  .tag-blue { background: rgba(0,170,255,0.15); color: var(--accent-blue); border: 1px solid rgba(0,170,255,0.3); }
+  .tag-green { background: rgba(0,255,157,0.15); color: var(--accent-green); border: 1px solid rgba(0,255,157,0.3); }
+  .tag-orange { background: rgba(255,122,0,0.15); color: var(--accent-orange); border: 1px solid rgba(255,122,0,0.3); }
+
+  /* SIDEBAR */
+  .sidebar { display: flex; flex-direction: column; gap: 16px; }
+  .sidebar-panel { border: 1px solid var(--border-dim); background: var(--bg-panel); overflow: hidden; }
+  .sidebar-header { padding: 12px 16px; border-bottom: 1px solid var(--border-dim); display: flex; align-items: center; justify-content: space-between; }
+  .sidebar-header h3 { font-size: 11px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; color: var(--text-dim); }
+  .sidebar-body { padding: 16px; }
+
+  .metric-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(13,48,72,0.5); }
+  .metric-row:last-child { border-bottom: none; }
+  .metric-label { font-size: 12px; color: var(--text-dim); letter-spacing: 1px; }
+  .metric-value { font-family: 'Share Tech Mono', monospace; font-size: 14px; font-weight: bold; }
+  .metric-value.red { color: var(--accent-red); }
+  .metric-value.yellow { color: var(--accent-yellow); }
+  .metric-value.green { color: var(--accent-green); }
+  .metric-value.blue { color: var(--accent-blue); }
+
+  .activity-log { max-height: 180px; overflow-y: auto; padding: 4px 0; }
+  .activity-log::-webkit-scrollbar { width: 3px; }
+  .activity-log::-webkit-scrollbar-thumb { background: var(--border-dim); }
+
+  .log-entry { display: flex; gap: 10px; padding: 4px 0; font-family: 'Share Tech Mono', monospace; font-size: 11px; border-bottom: 1px solid rgba(13,48,72,0.3); animation: logSlide 0.3s ease-out; }
+  @keyframes logSlide { from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:translateX(0)} }
+  .log-time { color: var(--text-dim); flex-shrink: 0; }
+  .log-msg { color: var(--text-primary); }
+  .log-msg.success { color: var(--accent-green); }
+  .log-msg.error { color: var(--accent-red); }
+  .log-msg.info { color: var(--accent-blue); }
+  .log-msg.warn { color: var(--accent-yellow); }
+
+  .progress-track { height: 4px; background: var(--border-dim); border-radius: 2px; margin: 12px 0 8px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg,var(--accent-blue),var(--accent-green)); border-radius: 2px; width: 0%; transition: width 1.2s ease; }
+  .progress-label { display: flex; justify-content: space-between; font-family: 'Share Tech Mono', monospace; font-size: 11px; color: var(--text-dim); }
+
+  .elapsed-display { text-align: center; padding: 12px 0; }
+  .elapsed-display .time { font-family: 'Orbitron', monospace; font-size: 28px; font-weight: 700; color: var(--accent-blue); letter-spacing: 4px; transition: color 0.5s; }
+  .elapsed-display .time.done { color: var(--accent-green); }
+  .elapsed-display .label { font-size: 11px; letter-spacing: 2px; color: var(--text-dim); margin-top: 4px; }
+
+  .nims-step { display: flex; align-items: center; gap: 10px; padding: 7px 0; font-size: 12px; color: var(--text-dim); transition: color 0.4s; letter-spacing: 1px; }
+  .nims-step.active { color: var(--text-primary); }
+  .nims-step.done { color: var(--accent-green); }
+  .nims-circle { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--border-dim); display: flex; align-items: center; justify-content: center; font-family: 'Orbitron', monospace; font-size: 9px; font-weight: 700; flex-shrink: 0; transition: all 0.4s; }
+  .nims-step.active .nims-circle { border-color: var(--accent-blue); color: var(--accent-blue); background: rgba(0,170,255,0.1); }
+  .nims-step.done .nims-circle { border-color: var(--accent-green); color: var(--accent-green); background: rgba(0,255,157,0.1); }
+
+  .complete-flash { position: fixed; top:0;left:0;right:0;bottom:0; background: rgba(0,255,157,0.05); pointer-events: none; animation: flashOnce 0.8s ease-out; z-index: 999; }
+  @keyframes flashOnce { 0%{opacity:1}100%{opacity:0} }
+
+  .powered-by { grid-column: 1/-1; display: flex; align-items: center; justify-content: center; gap: 16px; padding: 16px; border-top: 1px solid var(--border-dim); flex-wrap: wrap; }
+  .tech-badge { font-family: 'Share Tech Mono', monospace; font-size: 10px; letter-spacing: 2px; color: var(--text-dim); padding: 4px 12px; border: 1px solid var(--border-dim); text-transform: uppercase; }
+
+  @media (max-width: 1100px) { .main-container { grid-template-columns: 1fr; } }
+  @media (max-width: 700px) { .agents-grid { grid-template-columns: 1fr; } .flow-timeline { flex-wrap: wrap; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-block">
+    <div class="logo-icon">D.O<br>R.E</div>
+    <div class="logo-text">
+      <h1>D.O.R.E.</h1>
+      <p>Disaster Operations Response Environment</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="system-clock" id="systemClock">--:--:-- UTC</div>
+    <div class="status-indicator">
+      <div class="status-dot" id="statusDot"></div>
+      <span id="statusText">SYSTEMS NOMINAL</span>
+    </div>
+  </div>
+</header>
+
+<div class="incident-banner" id="incidentBanner">
+  <div class="incident-badge">🔴 CRITICAL INCIDENT</div>
+  <div class="incident-text">FIRE DETECTED — PRIMARY DATA CENTER HALL A — FM-200 SUPPRESSION ACTIVATED — STAFF EVACUATED</div>
+  <div class="incident-time" id="incidentTime">02:13:47 UTC</div>
+</div>
+
+<div class="main-container">
+
+  <!-- TRIGGER -->
+  <div class="trigger-section">
+    <div class="trigger-info">
+      <h2>Incident Response Orchestration</h2>
+      <p>NIMS PLANNING P // ICS FRAMEWORK // 4-AGENT MULTI-AGENT COORDINATION</p>
+    </div>
+    <div style="display:flex;align-items:center;gap:24px;">
+      <div style="text-align:right;">
+        <div style="font-size:11px;color:var(--text-dim);letter-spacing:2px;text-transform:uppercase;">Active Scenario</div>
+        <div style="font-family:'Share Tech Mono',monospace;font-size:13px;color:var(--text-primary);">Data Center Fire — Hall A — INC-ACTIVE</div>
+      </div>
+      <button class="trigger-btn" id="triggerBtn" onclick="triggerDORE()">⚡ ACTIVATE D.O.R.E.</button>
+    </div>
+  </div>
+
+  <!-- FLOW TIMELINE -->
+  <div class="flow-timeline">
+    <div class="flow-step" data-agent="1" id="flow1">
+      <div class="flow-node">
+        <div class="agent-icon">A1</div>
+        <div class="flow-label"><span>Agent 01</span><strong>Intake / Triage</strong></div>
+        <div class="flow-status status-waiting" id="flowStatus1">STANDBY</div>
+      </div>
+    </div>
+    <div class="flow-step" data-agent="2" id="flow2">
+      <div class="flow-node">
+        <div class="agent-icon">A2</div>
+        <div class="flow-label"><span>Agent 02</span><strong>Planning Chief</strong></div>
+        <div class="flow-status status-waiting" id="flowStatus2">STANDBY</div>
+      </div>
+    </div>
+    <div class="flow-step" data-agent="3" id="flow3">
+      <div class="flow-node">
+        <div class="agent-icon">A3</div>
+        <div class="flow-label"><span>Agent 03</span><strong>Operations Chief</strong></div>
+        <div class="flow-status status-waiting" id="flowStatus3">STANDBY</div>
+      </div>
+    </div>
+    <div class="flow-step" data-agent="4" id="flow4">
+      <div class="flow-node">
+        <div class="agent-icon">A4</div>
+        <div class="flow-label"><span>Agent 04</span><strong>Documentation</strong></div>
+        <div class="flow-status status-waiting" id="flowStatus4">STANDBY</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AGENT PANELS -->
+  <div class="agents-grid">
+    <div class="agent-panel" data-agent="1" id="panel1">
+      <div class="panel-header">
+        <div class="panel-agent-num">AGENT 01</div>
+        <div class="panel-title"><h3>Intake / Triage</h3><p>INCIDENT CLASSIFICATION // NIMS TYPING</p></div>
+        <div class="panel-indicator" id="indicator1"></div>
+      </div>
+      <div class="panel-body" id="body1">
+        <div class="panel-placeholder"><div class="placeholder-icon">📡</div><div class="placeholder-text">Awaiting Activation</div></div>
+      </div>
+    </div>
+
+    <div class="agent-panel" data-agent="2" id="panel2">
+      <div class="panel-header">
+        <div class="panel-agent-num">AGENT 02</div>
+        <div class="panel-title"><h3>Planning Chief</h3><p>ICS-201 // INITIAL OBJECTIVES</p></div>
+        <div class="panel-indicator" id="indicator2"></div>
+      </div>
+      <div class="panel-body" id="body2">
+        <div class="panel-placeholder"><div class="placeholder-icon">📋</div><div class="placeholder-text">Awaiting Triage Data</div></div>
+      </div>
+    </div>
+
+    <div class="agent-panel" data-agent="3" id="panel3">
+      <div class="panel-header">
+        <div class="panel-agent-num">AGENT 03</div>
+        <div class="panel-title"><h3>Operations Chief</h3><p>ICS-204 // ASSIGNMENT LIST</p></div>
+        <div class="panel-indicator" id="indicator3"></div>
+      </div>
+      <div class="panel-body" id="body3">
+        <div class="panel-placeholder"><div class="placeholder-icon">⚙️</div><div class="placeholder-text">Awaiting ICS-201</div></div>
+      </div>
+    </div>
+
+    <div class="agent-panel" data-agent="4" id="panel4">
+      <div class="panel-header">
+        <div class="panel-agent-num">AGENT 04</div>
+        <div class="panel-title"><h3>Documentation</h3><p>IAP // EXECUTIVE SUMMARY</p></div>
+        <div class="panel-indicator" id="indicator4"></div>
+      </div>
+      <div class="panel-body" id="body4">
+        <div class="panel-placeholder"><div class="placeholder-icon">📄</div><div class="placeholder-text">Awaiting Operations Data</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-panel">
+      <div class="sidebar-header"><h3>Response Timer</h3></div>
+      <div class="sidebar-body">
+        <div class="elapsed-display">
+          <div class="time" id="elapsedTimer">00:00</div>
+          <div class="label">ELAPSED RESPONSE TIME</div>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="progress-label"><span id="progressLabel">READY</span><span id="progressPct">0%</span></div>
+      </div>
+    </div>
+
+    <div class="sidebar-panel">
+      <div class="sidebar-header"><h3>Incident Metrics</h3></div>
+      <div class="sidebar-body">
+        <div class="metric-row"><div class="metric-label">SEVERITY</div><div class="metric-value red">CRITICAL</div></div>
+        <div class="metric-row"><div class="metric-label">NIMS TYPE</div><div class="metric-value yellow">TYPE 3</div></div>
+        <div class="metric-row"><div class="metric-label">USERS AFFECTED</div><div class="metric-value red">52,000</div></div>
+        <div class="metric-row"><div class="metric-label">REVENUE/HR RISK</div><div class="metric-value red">$180K</div></div>
+        <div class="metric-row"><div class="metric-label">RESPONDERS</div><div class="metric-value blue">5</div></div>
+        <div class="metric-row"><div class="metric-label">OP PERIOD</div><div class="metric-value green">4 HRS</div></div>
+      </div>
+    </div>
+
+    <div class="sidebar-panel">
+      <div class="sidebar-header"><h3>NIMS Planning P</h3></div>
+      <div class="sidebar-body" style="padding:10px 16px;">
+        <div class="nims-step" id="nims1"><div class="nims-circle">01</div><span>Incident Occurs</span></div>
+        <div class="nims-step" id="nims2"><div class="nims-circle">02</div><span>Notification & Triage</span></div>
+        <div class="nims-step" id="nims3"><div class="nims-circle">03</div><span>Initial Response</span></div>
+        <div class="nims-step" id="nims4"><div class="nims-circle">04</div><span>Incident Briefing</span></div>
+        <div class="nims-step" id="nims5"><div class="nims-circle">05</div><span>Initial Objectives</span></div>
+        <div class="nims-step" id="nims6"><div class="nims-circle">06</div><span>IAP Complete</span></div>
+      </div>
+    </div>
+
+    <div class="sidebar-panel">
+      <div class="sidebar-header"><h3>Activity Log</h3></div>
+      <div class="sidebar-body" style="padding:8px 16px;">
+        <div class="activity-log" id="activityLog">
+          <div class="log-entry">
+            <span class="log-time">--:--:--</span>
+            <span class="log-msg info">System initialized. Ready.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="powered-by">
+    <div class="tech-badge">Azure Logic Apps</div>
+    <div class="tech-badge">Azure OpenAI GPT-4o</div>
+    <div class="tech-badge">NIMS / ICS Framework</div>
+    <div class="tech-badge">Multi-Agent Orchestration</div>
+    <div class="tech-badge">Planning P Process</div>
+  </div>
+
+</div>
+
+<script>
+// ─── CONFIG ──────────────────────────────────────────────────────────────────
+const LOGIC_APP_URL = 'https://dore-orchestrator-c8hbh5gdh6cyckgr.canadacentral-01.azurewebsites.net:443/api/dore-orchestrator/triggers/When_an_HTTP_request_is_received/invoke?api-version=2022-05-01&sp=%2Ftriggers%2FWhen_an_HTTP_request_is_received%2Frun&sv=1.0&sig=yHTiO1nJWWxyzYfJznuUPPCLcRNGsLxLktyRp0KO92Q';
+
+// Timing (ms) - how long each agent "thinks" before handing off
+const AGENT_THINK_TIME = 9000; // 9 seconds each = ~36s total thinking
+
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let timerInterval = null;
+let startTime = null;
+let isRunning = false;
+
+// ─── CLOCK ───────────────────────────────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  const h = String(now.getUTCHours()).padStart(2,'0');
+  const m = String(now.getUTCMinutes()).padStart(2,'0');
+  const s = String(now.getUTCSeconds()).padStart(2,'0');
+  document.getElementById('systemClock').textContent = `${h}:${m}:${s} UTC`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ─── TIMER ───────────────────────────────────────────────────────────────────
+function startTimer() {
+  startTime = Date.now();
+  timerInterval = setInterval(() => {
+    const elapsed = Math.floor((Date.now() - startTime) / 1000);
+    const m = String(Math.floor(elapsed / 60)).padStart(2,'0');
+    const s = String(elapsed % 60).padStart(2,'0');
+    document.getElementById('elapsedTimer').textContent = `${m}:${s}`;
+  }, 1000);
+}
+
+function stopTimer() {
+  clearInterval(timerInterval);
+  document.getElementById('elapsedTimer').classList.add('done');
+}
+
+// ─── LOG ─────────────────────────────────────────────────────────────────────
+function addLog(message, type = '') {
+  const log = document.getElementById('activityLog');
+  const now = new Date();
+  const t = `${String(now.getUTCHours()).padStart(2,'0')}:${String(now.getUTCMinutes()).padStart(2,'0')}:${String(now.getUTCSeconds()).padStart(2,'0')}`;
+  const entry = document.createElement('div');
+  entry.className = 'log-entry';
+  entry.innerHTML = `<span class="log-time">${t}</span><span class="log-msg ${type}">${message}</span>`;
+  log.insertBefore(entry, log.firstChild);
+}
+
+// ─── PROGRESS ────────────────────────────────────────────────────────────────
+function setProgress(pct, label) {
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressPct').textContent = pct + '%';
+  document.getElementById('progressLabel').textContent = label;
+}
+
+// ─── NIMS STEPS ──────────────────────────────────────────────────────────────
+function setNIMSStep(step) {
+  for (let i = 1; i <= 6; i++) {
+    const el = document.getElementById(`nims${i}`);
+    el.classList.remove('active','done');
+    if (i < step) el.classList.add('done');
+    else if (i === step) el.classList.add('active');
+  }
+}
+
+// ─── AGENT STATE ─────────────────────────────────────────────────────────────
+function setAgentState(num, state) {
+  const panel = document.getElementById(`panel${num}`);
+  const flow = document.getElementById(`flow${num}`);
+  const statusEl = document.getElementById(`flowStatus${num}`);
+
+  panel.classList.remove('active','done');
+  flow.classList.remove('active','completed');
+
+  if (state === 'active') {
+    panel.classList.add('active');
+    flow.classList.add('active');
+    statusEl.className = 'flow-status status-processing';
+    statusEl.textContent = 'PROCESSING';
+
+    // Show dramatic thinking animation
+    document.getElementById(`body${num}`).innerHTML = `
+      <div class="thinking-wrap">
+        <div class="thinking-label">Agent ${num.toString().padStart(2,'0')} Reasoning</div>
+        <div class="thinking-dots"><span></span><span></span><span></span></div>
+        <div class="thinking-status" id="thinkStatus${num}">Analyzing incident data...</div>
+        <div class="typewriter-bar"><div class="typewriter-fill"></div></div>
+      </div>`;
+
+    // Cycle through status messages to look alive
+    const messages = [
+      'Analyzing incident data...',
+      'Processing NIMS framework...',
+      'Consulting ICS protocols...',
+      'Generating response...',
+      'Validating outputs...'
+    ];
+    let msgIdx = 0;
+    const cycleInterval = setInterval(() => {
+      msgIdx = (msgIdx + 1) % messages.length;
+      const el = document.getElementById(`thinkStatus${num}`);
+      if (el) el.textContent = messages[msgIdx];
+      else clearInterval(cycleInterval);
+    }, 1800);
+
+    // Store interval id on element so we can clear it
+    panel.dataset.thinkInterval = cycleInterval;
+
+  } else if (state === 'done') {
+    // Clear any thinking interval
+    if (panel.dataset.thinkInterval) {
+      clearInterval(parseInt(panel.dataset.thinkInterval));
+    }
+    panel.classList.add('done');
+    flow.classList.add('completed');
+    statusEl.className = 'flow-status status-done';
+    statusEl.textContent = 'COMPLETE';
+  }
+}
+
+// ─── RENDER FUNCTIONS ─────────────────────────────────────────────────────────
+function renderAgent1(text) {
+  let data = {};
+  try {
+    const jsonMatch = text.match(/```json\s*([\s\S]*?)```/) || text.match(/\{[\s\S]*\}/);
+    const jsonStr = jsonMatch ? (jsonMatch[1] || jsonMatch[0]) : text;
+    data = JSON.parse(jsonStr);
+  } catch(e) {}
+
+  return `<div class="output-content">
+    <h4>Incident Classification</h4>
+    <div class="key-value"><span class="key">INCIDENT:</span><span class="val">${data.incident_id || 'INC-ACTIVE'}</span></div>
+    <div class="key-value"><span class="key">SEVERITY:</span><span class="val critical">${data.severity || 'CRITICAL'}</span></div>
+    <div class="key-value"><span class="key">NIMS TYPE:</span><span class="val">${data.nims_type || 'Type 3'}</span></div>
+    <div class="key-value"><span class="key">TIME:</span><span class="val">${data.timestamp || '02:13:00Z'}</span></div>
+    <hr/>
+    <h4>Affected Systems</h4>
+    <ul>${(data.affected_systems || ['Production Database Cluster','Customer Portal API','Payment Processing Service']).map(s=>`<li>${s}</li>`).join('')}</ul>
+    <hr/>
+    <h4>Impact Assessment</h4>
+    <div class="key-value"><span class="key">USERS:</span><span class="val critical">${Number(data.impact?.users_affected || 52000).toLocaleString()}</span></div>
+    <div class="key-value"><span class="key">REVENUE:</span><span class="val critical">${data.impact?.revenue_at_risk_per_hour || '$180K'}/hr</span></div>
+    <hr/>
+    <div style="margin-top:6px;">
+      <span class="tag tag-red">CRITICAL</span>
+      <span class="tag tag-blue">TYPE 3</span>
+      <span class="tag tag-orange">ESCALATE</span>
+    </div>
+    <div style="margin-top:10px;font-size:11px;color:var(--accent-blue);letter-spacing:1px;">
+      → ${data.recommended_next_step || 'Escalate to Planning Agent'}
+    </div>
+  </div>`;
+}
+
+function renderAgent2(text) {
+  const lines = text.replace(/```[a-z]*/g,'').replace(/```/g,'').split('\n').filter(l=>l.trim()).slice(0,40);
+  const formatted = lines.map(line => {
+    line = line.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>');
+    if (line.match(/^#{1,3}\s/)) return `<h4>${line.replace(/^#{1,3}\s/,'')}</h4>`;
+    if (line.match(/^\d+\./)) return `<div style="padding:3px 0;padding-left:8px;border-left:2px solid rgba(0,255,157,0.3);margin:3px 0;font-size:11px;">${line}</div>`;
+    if (line.match(/^[-•*]\s/)) return `<div style="padding:2px 0;padding-left:12px;font-size:11px;">› ${line.replace(/^[-•*]\s/,'')}</div>`;
+    if (line === '---' || line === '***') return '<hr/>';
+    return `<div style="padding:2px 0;font-size:11px;">${line}</div>`;
+  }).join('');
+  return `<div class="output-content">${formatted}</div>`;
+}
+
+function renderAgent3(text) {
+  const lines = text.replace(/```[a-z]*/g,'').replace(/```/g,'').split('\n').filter(l=>l.trim()).slice(0,50);
+  const formatted = lines.map(line => {
+    line = line.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>');
+    if (line.match(/^#{1,4}\s/)) return `<h4>${line.replace(/^#{1,4}\s/,'')}</h4>`;
+    if (line.match(/^\d+\./)) return `<div style="padding:3px 0;padding-left:8px;border-left:2px solid rgba(255,122,0,0.3);margin:3px 0;font-size:11px;">${line}</div>`;
+    if (line.match(/^[-•*]\s/)) return `<div style="padding:2px 0;padding-left:12px;font-size:11px;">› ${line.replace(/^[-•*]\s/,'')}</div>`;
+    if (line === '---' || line === '***') return '<hr/>';
+    return `<div style="padding:1px 0;font-size:11px;">${line}</div>`;
+  }).join('');
+  return `<div class="output-content">${formatted}</div>`;
+}
+
+function renderAgent4(text) {
+  const lines = text.replace(/```[a-z]*/g,'').replace(/```/g,'').split('\n').filter(l=>l.trim()).slice(0,50);
+  const formatted = lines.map(line => {
+    line = line.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>');
+    if (line.match(/^#{1,2}\s/)) return `<h4>${line.replace(/^#{1,2}\s/,'')}</h4>`;
+    if (line.match(/^#{3,4}\s/)) return `<h4 style="font-size:11px;">${line.replace(/^#{3,4}\s/,'')}</h4>`;
+    if (line.match(/^\d+\./)) return `<div style="padding:3px 0;padding-left:8px;border-left:2px solid rgba(180,79,255,0.3);margin:3px 0;font-size:11px;">${line}</div>`;
+    if (line.match(/^[-•*]\s/)) return `<div style="padding:2px 0;padding-left:12px;font-size:11px;">› ${line.replace(/^[-•*]\s/,'')}</div>`;
+    if (line === '---' || line === '***') return '<hr/>';
+    return `<div style="padding:1px 0;font-size:11px;">${line}</div>`;
+  }).join('');
+  return `<div class="output-content">${formatted}</div>`;
+}
+
+// ─── PARSE COMPOSE OUTPUT ────────────────────────────────────────────────────
+function parseCompose(raw) {
+  const sections = { agent1:'', agent2:'', agent3:'', agent4:'' };
+  try {
+    const text = typeof raw === 'string' ? raw : JSON.stringify(raw);
+    const a1 = text.match(/AGENT 1 - TRIAGE:([\s\S]*?)(?=AGENT 2|$)/i);
+    const a2 = text.match(/AGENT 2 - ICS-?201:([\s\S]*?)(?=AGENT 3|$)/i);
+    const a3 = text.match(/AGENT 3 - ICS-?204:([\s\S]*?)(?=AGENT 4|$)/i);
+    const a4 = text.match(/AGENT 4 - IAP:([\s\S]*?)$/i);
+    if (a1) sections.agent1 = a1[1].trim();
+    if (a2) sections.agent2 = a2[1].trim();
+    if (a3) sections.agent3 = a3[1].trim();
+    if (a4) sections.agent4 = a4[1].trim();
+  } catch(e) { console.error('Parse error:', e); }
+  return sections;
+}
+
+const delay = ms => new Promise(r => setTimeout(r, ms));
+
+// ─── COMPLETE SEQUENCE ───────────────────────────────────────────────────────
+async function showCompletionSequence(data) {
+  addLog('Logic Apps response received — populating all panels...', 'success');
+
+  await delay(400);
+
+  // Agent 1 - content reveal
+  setAgentState(1, 'done');
+  document.getElementById('body1').innerHTML = renderAgent1(data.agent1 || '');
+  addLog('Agent 01 — Triage data populated', 'success');
+  setProgress(80, 'POPULATING OUTPUTS...');
+  await delay(900);
+
+  // Agent 2 - content reveal
+  setAgentState(2, 'done');
+  document.getElementById('body2').innerHTML = renderAgent2(data.agent2 || '');
+  addLog('Agent 02 — ICS-201 document populated', 'success');
+  setProgress(87, 'POPULATING OUTPUTS...');
+  await delay(900);
+
+  // Agent 3 - content reveal
+  setAgentState(3, 'done');
+  document.getElementById('body3').innerHTML = renderAgent3(data.agent3 || '');
+  addLog('Agent 03 — ICS-204 assignments populated', 'success');
+  setProgress(94, 'POPULATING OUTPUTS...');
+  await delay(900);
+
+  // Agent 4 - content reveal
+  setAgentState(4, 'done');
+  document.getElementById('body4').innerHTML = renderAgent4(data.agent4 || '');
+  addLog('Agent 04 — IAP & Executive Summary populated', 'success');
+  setNIMSStep(6);
+  setProgress(100, 'RESPONSE COMPLETE');
+
+  // Final celebrations
+  stopTimer();
+  addLog('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━', '');
+  addLog('✓ D.O.R.E. RESPONSE COMPLETE', 'success');
+  addLog('All ICS documents ready for command', 'success');
+  addLog('Incident Commander may now take command', 'success');
+
+  document.getElementById('statusDot').className = 'status-dot complete';
+  document.getElementById('statusText').textContent = 'RESPONSE COMPLETE';
+
+  const flash = document.createElement('div');
+  flash.className = 'complete-flash';
+  document.body.appendChild(flash);
+  setTimeout(() => flash.remove(), 1000);
+
+  const btn = document.getElementById('triggerBtn');
+  btn.classList.remove('running');
+  btn.classList.add('complete');
+  btn.textContent = '✓ COMMAND READY';
+}
+
+// ─── DEMO MODE ───────────────────────────────────────────────────────────────
+const DEMO_DATA = {
+  agent1: '```json\n{\n  "incident_id": "INC-2026-02-13T02:13:00Z",\n  "severity": "Critical",\n  "nims_type": "Type 3",\n  "description": "Fire detected in Data Center Hall A. Automatic FM-200 suppression activated. Staff evacuated.",\n  "affected_systems": ["production database cluster", "customer portal API", "payment processing service"],\n  "impact": { "users_affected": 52000, "revenue_at_risk_per_hour": "$180K" },\n  "timestamp": "2026-02-13T02:13:00Z",\n  "recommended_next_step": "Escalate to Planning Agent for objective setting"\n}\n```',
+  agent2: `**ICS-201 INCIDENT BRIEF**
+**Incident Name:** Data Center Fire Hall A / INC-2026-02-13T02:13:00Z
+**Incident Commander:** Alice Chen (On-call IC)
+**Date/Time:** 2026-02-13 02:13 UTC
+
+**Current Situation Summary:**
+Fire detected in Hall A triggering FM-200 suppression. 52,000 users impacted. $180K/hr revenue at risk. Immediate action required.
+
+**Initial Objectives:**
+1. Ensure life safety — confirm evacuation within 30 min
+2. Confirm fire contained and suppression effective within 1 hr
+3. Isolate affected systems within 2 hrs to prevent cascading failures
+4. Initiate service restoration plan within 4 hrs
+5. Environmental assessment of Hall A within 3 hrs
+
+**Current Organization:**
+- Incident Commander: Alice Chen
+- Operations Section Chief: Bob Martinez (ETA 10 min)
+- Safety Officer: Carol Johnson (on-site)
+- Logistics Section Chief: Eva Rodriguez
+- Planning Section: D.O.R.E. AI Agent
+
+**Operational Period:** 4 hours (02:13 - 06:13 UTC)`,
+  agent3: `### ICS-204 Assignment List
+**Incident:** Data Center Fire Hall A
+**Op Period:** 02:13 - 06:13 UTC
+
+#### Incident Command
+- **Alice Chen** — Incident Commander
+  Task: Overall coordination, approve objectives
+  When: Immediate
+
+#### Life Safety Division
+- **Carol Johnson** — Safety Officer
+  Task: Confirm full evacuation of Hall A
+  When: Immediate, complete within 30 min
+
+#### Operations Section
+- **Bob Martinez** — Operations Chief (ETA 10 min)
+  Task: Confirm FM-200 containment status
+  When: Within 1 hour
+
+#### Technical Division
+- **David Kim** — Database SRE
+  Task: Isolate production database cluster
+  When: Within 2 hours
+- **Eva Rodriguez** — Network Engineer
+  Task: Isolate customer portal API & payment service
+  When: Within 2 hours
+
+#### Resource Gaps:
+1. Fire suppression technician needed
+2. Environmental monitoring equipment
+3. Additional database engineers`,
+  agent4: `# Incident Action Plan (IAP)
+**Incident:** Data Center Fire
+**IC:** Alice Chen
+**Op Period:** 02:13 - 06:13 UTC
+
+## Prioritized Objectives
+1. Life safety verified — 30 min
+2. Fire contained — 1 hr
+3. Systems isolated — 2 hrs
+4. Env assessment — 3 hrs
+5. Recovery plan — 4 hrs
+
+## ICS Org Chart
+[Incident Commander: Alice Chen]
+  ├── [Operations: Bob Martinez]
+  │     ├── David Kim (DB SRE)
+  │     └── Eva Rodriguez (Network)
+  ├── [Safety: Carol Johnson]
+  └── [Logistics: Eva Rodriguez]
+
+## Executive Summary
+**Situation:** Fire in Data Center Hall A. FM-200 activated. All staff evacuated safely.
+**Impact:** 52,000 users offline. $180K/hr revenue at risk.
+**Response:** ICS command established. 5 objectives set. Roles assigned.
+**Next Update:** T+30 minutes or upon status change.
+**Escalation:** Notify VP Operations if payment service not isolated by 04:13 UTC.`
+};
+
+// ─── MAIN TRIGGER ────────────────────────────────────────────────────────────
+async function triggerDORE() {
+  if (isRunning) return;
+  isRunning = true;
+
+  const btn = document.getElementById('triggerBtn');
+  btn.disabled = true;
+  btn.classList.add('running');
+  btn.textContent = '⚡ ACTIVATING...';
+
+  // Show incident banner
+  document.getElementById('incidentBanner').classList.add('visible');
+  document.getElementById('incidentTime').textContent = new Date().toUTCString().slice(17,25) + ' UTC';
+  document.getElementById('statusDot').classList.add('alert');
+  document.getElementById('statusText').textContent = 'INCIDENT ACTIVE';
+
+  addLog('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━', '');
+  addLog('D.O.R.E. activation initiated', 'info');
+  addLog('Connecting to Azure Logic Apps...', 'info');
+
+  startTimer();
+  setProgress(5, 'INITIALIZING...');
+  setNIMSStep(1);
+
+  // ── KICK OFF LOGIC APP IN BACKGROUND ──────────────────────────────────────
+  // Start the API call immediately (don't await yet)
+  const apiPromise = fetch(LOGIC_APP_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ trigger: 'manual', scenario: 'datacenter_fire' })
+  }).then(async r => {
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const raw = await r.text();
+    let parsed = {};
+    try { parsed = JSON.parse(raw); } catch(e) { parsed = { raw }; }
+    const compose = parsed.output || parsed.body?.output || parsed;
+    const composeStr = typeof compose === 'string' ? compose : JSON.stringify(compose);
+    return parseCompose(composeStr);
+  });
+
+  // ── AGENT 1: SHOW THINKING ─────────────────────────────────────────────────
+  await delay(500);
+  setAgentState(1, 'active');
+  setNIMSStep(2);
+  setProgress(10, 'AGENT 1: ANALYZING INCIDENT...');
+  addLog('Agent 01 activated — Intake/Triage', 'info');
+  btn.textContent = '⚡ AGENT 1 PROCESSING...';
+
+  // ── AGENT 2: SHOW THINKING (after 9s) ─────────────────────────────────────
+  await delay(AGENT_THINK_TIME);
+  setAgentState(2, 'active');
+  setNIMSStep(3);
+  setProgress(28, 'AGENT 2: DRAFTING ICS-201...');
+  addLog('Agent 01 → handoff to Planning Chief', 'success');
+  addLog('Agent 02 activated — Planning Chief', 'info');
+  btn.textContent = '⚡ AGENT 2 PROCESSING...';
+
+  // ── AGENT 3: SHOW THINKING (after 9s) ─────────────────────────────────────
+  await delay(AGENT_THINK_TIME);
+  setAgentState(3, 'active');
+  setNIMSStep(4);
+  setProgress(50, 'AGENT 3: ASSIGNING ROLES...');
+  addLog('Agent 02 → handoff to Operations Chief', 'success');
+  addLog('Agent 03 activated — Operations Chief', 'info');
+  btn.textContent = '⚡ AGENT 3 PROCESSING...';
+
+  // ── AGENT 4: SHOW THINKING (after 9s) ─────────────────────────────────────
+  await delay(AGENT_THINK_TIME);
+  setAgentState(4, 'active');
+  setNIMSStep(5);
+  setProgress(72, 'AGENT 4: GENERATING IAP...');
+  addLog('Agent 03 → handoff to Documentation', 'success');
+  addLog('Agent 04 activated — Synthesizing IAP...', 'info');
+  btn.textContent = '⚡ AGENT 4 PROCESSING...';
+
+  // ── NOW WAIT FOR LOGIC APP RESPONSE ───────────────────────────────────────
+  addLog('Awaiting Logic Apps orchestration response...', 'warn');
+
+  try {
+    const responseData = await apiPromise;
+    await showCompletionSequence(responseData);
+
+  } catch (err) {
+    console.warn('Logic App error, using demo mode:', err.message);
+    addLog(`Note: Using demo mode (${err.message})`, 'warn');
+    addLog('Loading demonstration data...', 'info');
+
+    // Small delay so Agent 4 thinking animation shows for a moment
+    await delay(2000);
+    await showCompletionSequence(DEMO_DATA);
+  }
+}
+</script>
+</body>
+</html>
